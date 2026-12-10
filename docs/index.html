@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SEA vs DAL Showdown Board</title>
+<meta name="claude:search" content="Interactive NFL DraftKings Showdown dashboard for Seahawks vs Cowboys with a lineup optimizer tab that ranks the top captain-mode lineups by Rotowire projection under the salary cap. Compare captain (CPT) and FLEX salaries, average fantasy points and points per $1K with team colors, multi-select filters, sortable table, leaderboards and a salary-vs-points scatter plot.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0A101C;--card:#121B2D;--line:#223049;--tx:#E8EEF8;--mu:#8A9AB5;--T1:#69BE28;--T2:#5B9BFF;--ac:#F5C542;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(1200px 500px at 15% -10%,#16264a55,transparent),var(--bg);color:var(--tx);font:15px/1.4 Barlow,system-ui,sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:22px 18px 40px}
+h1,h2,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.02em}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px}
+h1{font-size:44px;margin:0;line-height:1;text-transform:uppercase}
+h1 span.s{color:var(--T1)}h1 span.d{color:var(--T2)}h1 span.v{color:var(--mu);font-size:26px;margin:0 6px}
+.sub{color:var(--mu);margin-top:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{margin:0 0 10px;font-size:20px;text-transform:uppercase;color:var(--tx)}
+h2 small{font:400 13px Barlow;color:var(--mu);text-transform:none;letter-spacing:0;margin-left:6px}
+.filters{display:flex;flex-wrap:wrap;gap:16px 26px;align-items:flex-end;margin-bottom:16px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:#121B2Dee;backdrop-filter:blur(8px)}
+.fg label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--mu);margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#0E1626;color:var(--mu);padding:6px 12px;border-radius:999px;cursor:pointer;font:600 13px Barlow;user-select:none}
+.chip.on{color:#0A101C;background:var(--c,var(--ac));border-color:var(--c,var(--ac))}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg .chip{border:0;border-radius:0;background:#0E1626}.seg .chip.on{background:var(--ac)}
+input[type=search]{background:#0E1626;border:1px solid var(--line);border-radius:10px;color:var(--tx);padding:8px 12px;width:170px;font:inherit}
+input[type=range]{accent-color:var(--ac);width:150px}
+.chk{display:flex;gap:6px;align-items:center;color:var(--tx);font-size:13px;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--mu)}
+.kpi .v{font-size:34px;font-weight:700;line-height:1.1;margin-top:2px}
+.kpi .d{color:var(--mu);font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}h1{font-size:34px}}
+.lb{display:flex;flex-direction:column;gap:5px;position:relative}
+.row{display:grid;grid-template-columns:150px 1fr 62px;gap:8px;align-items:center;font-size:13px}
+.row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .nm i{font-style:normal;color:var(--mu);font-size:11px;margin-left:4px}
+.track{height:16px;background:#0E1626;border-radius:4px;position:relative}
+.bar{height:100%;border-radius:4px;opacity:.95}
+.avg{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--ac)}
+.row .val{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.legend{color:var(--mu);font-size:12px;margin-top:8px}.legend b{color:var(--ac)}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:860px){.teams{grid-template-columns:1fr}}
+.tc{border-top:4px solid var(--c)}
+.tc h2{color:var(--c);font-size:26px}
+.ts{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px}.ts div{min-width:90px}
+.ts .l{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--mu)}.ts .v{font-size:26px;font-weight:700}
+.chartbox{position:relative;height:420px}
+.tw{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{position:sticky;top:0;background:#16223A;text-align:left;font:600 12px Barlow;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);padding:10px;cursor:pointer;white-space:nowrap;user-select:none}
+th.r,td.r{text-align:right}th.act{color:var(--ac)}
+td{padding:8px 10px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:hover td{background:#16223A66}
+.tag{display:inline-block;padding:1px 8px;border-radius:5px;font:700 12px Barlow;color:#0A101C}
+.role{font-weight:700;font-size:12px;color:var(--ac)}.role.f{color:var(--mu)}
+.cell{display:flex;align-items:center;gap:8px;justify-content:flex-end}.mini{width:70px;height:7px;background:#0E1626;border-radius:4px}.mini i{display:block;height:100%;border-radius:4px}
+.note{color:var(--mu);font-size:12px;margin-top:12px}
+select{background:#0E1626;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit}
+
+.tabs{display:flex;gap:8px;margin:0 0 16px}.tab{font:700 18px "Barlow Condensed",sans-serif;letter-spacing:.06em;text-transform:uppercase;background:#0E1626;color:var(--mu);border:1px solid var(--line);border-radius:10px;padding:9px 22px;cursor:pointer}.tab.on{background:var(--ac);color:#0A101C;border-color:var(--ac)}
+.ogrid{display:grid;grid-template-columns:370px 1fr;gap:16px;align-items:start;margin-bottom:16px}@media(max-width:1050px){.ogrid{grid-template-columns:1fr}}
+.ib{background:#0E1626;border:1px solid var(--line);color:var(--mu);border-radius:7px;padding:2px 8px;cursor:pointer;font:600 12px Barlow}.ib.lk.on{background:var(--ac);color:#0A101C;border-color:var(--ac)}.ib.xx.on{background:#FF6B6B;color:#0A101C;border-color:#FF6B6B}
+input[type=number]{background:#0E1626;border:1px solid var(--line);border-radius:10px;color:var(--tx);padding:8px 12px;width:110px;font:inherit}
+.pl{display:inline-block;padding:2px 9px;margin:2px 4px 2px 0;border-radius:6px;border-left:4px solid var(--c);background:#0E1626;font-size:13px}
+.cp{display:inline-block;padding:3px 10px;border-radius:6px;background:var(--c);color:#0A101C;font:700 13px Barlow}
+tr.ex td{opacity:.35}.wrapn{white-space:normal}
+</style></head><body><div class="wrap">
+<header><div><h1><span class="s">Seahawks</span><span class="v">vs</span><span class="d">Cowboys</span></h1>
+<div class="sub">Showdown captain board · $50K cap · 6 slots · CPT costs 1.5× and scores 1.5× · updated Dec 09, 01:34</div></div></header>
+<div class="tabs"><button class="tab on" data-t="Exp">Explorer</button><button class="tab" data-t="Opt">Optimizer</button></div>
+<div id="tabExp">
+
+<div class="card filters">
+ <div class="fg"><label>Team</label><div class="chips" id="fTeam"></div></div>
+ <div class="fg"><label>Position</label><div class="chips" id="fPos"></div></div>
+ <div class="fg"><label>Slot</label><div class="seg" id="fRole"></div></div>
+ <div class="fg"><label>Min salary: <b id="msv" style="color:var(--tx)">$0</b></label><input type="range" id="ms" min="0" max="12000" step="500" value="0"></div>
+ <div class="fg"><label>Search</label><input type="search" id="q" placeholder="Player name…"></div>
+ <div class="fg"><label class="chk"><input type="checkbox" id="hz" checked> Hide 0-pt players</label></div>
+</div>
+
+<div class="kpis" id="kpis"></div>
+<div class="teams" id="teams"></div>
+
+<div class="grid2">
+ <div class="card"><h2>Points leaders <small>avg fantasy pts</small></h2><div class="lb" id="lbPts"></div><div class="legend"><b>- - -</b> slate average of players shown</div></div>
+ <div class="card"><h2>Value leaders <small>pts per $1K salary</small></h2><div class="lb" id="lbVal"></div><div class="legend"><b>- - -</b> slate average of players shown</div></div>
+</div>
+
+<div class="card" style="margin-bottom:16px"><h2>Salary vs points <small>above the dashed line = better than average value · ▲ CPT, ● FLEX</small></h2><div class="chartbox"><canvas id="sc"></canvas></div></div>
+
+<div class="card"><h2>Player table <small id="cnt"></small></h2><div class="tw"><table><thead><tr id="thead"></tr></thead><tbody id="tb"></tbody></table></div>
+<div class="note">Click any column header to sort. The file lists the same AvgPointsPerGame for CPT and FLEX rows, so CPT points here are that value × 1.5 (matching DraftKings scoring). Because CPT salary is also 1.5×, pts per $1K is the same in both slots; the real CPT trade-off is how much of the cap it eats (Cap %).</div></div>
+</div>
+<div id="tabOpt" style="display:none">
+<div class="card filters" style="position:static">
+ <div class="fg"><label>Salary cap</label><input type="number" id="oCap" value="50000" step="100"></div>
+ <div class="fg"><label>Max players from one team</label><select id="oMaxT"><option value="5">5 (no limit)</option><option value="4">4</option><option value="3">3 (even split)</option></select></div>
+ <div class="fg"><label>Show top</label><select id="oN"><option>10</option><option selected>20</option><option>50</option></select></div>
+ <div class="fg"><button class="chip" id="oClear">Clear locks &amp; excludes</button></div>
+ <div class="legend" style="margin:0;max-width:340px">6 players: 1 captain (1.5× salary and points) + 5 FLEX, at least one from each team. Lineups are ranked by Rotowire projection.</div>
+</div>
+<div class="kpis" id="okpis"></div>
+<div class="ogrid">
+ <div class="card"><h2>Player pool <small>lock = must be in lineup · ✕ = exclude</small></h2>
+  <input type="search" id="oq" placeholder="Search pool…" style="width:100%;margin-bottom:10px">
+  <div class="tw" style="max-height:640px"><table><thead><tr><th>Player</th><th class="r">FLEX $</th><th class="r">Proj</th><th></th><th></th></tr></thead><tbody id="oPool"></tbody></table></div></div>
+ <div>
+  <div class="card" style="margin-bottom:16px"><h2>Top lineups <small id="oCnt"></small></h2>
+   <div class="fg" style="margin-bottom:12px"><label>Filter by captain (multi-select)</label><div class="chips" id="oCaps"></div></div>
+   <div class="tw"><table><thead><tr id="oHead"></tr></thead><tbody id="oBody"></tbody></table></div></div>
+  <div class="grid2" style="margin:0"><div class="card"><h2>Captain exposure <small>% of shown lineups</small></h2><div class="lb" id="oExC"></div></div>
+  <div class="card"><h2>Player exposure <small>any slot</small></h2><div class="lb" id="oExP"></div></div></div>
+ </div>
+</div>
+<div class="note">Players with no Rotowire projection (mostly $200–$300 depth players) are left out of the pool. Projections are tonight’s estimates, not averages.</div>
+</div>
+</div>
+<script>
+const DATA=[{"n": "Jaxon Smith-Njigba", "p": "WR", "t": "SEA", "s": 11600, "c": 17400, "a": 28.82, "r": 29.5}, {"n": "CeeDee Lamb", "p": "WR", "t": "DAL", "s": 10800, "c": 16200, "a": 24.3, "r": 17.52}, {"n": "Dak Prescott", "p": "QB", "t": "DAL", "s": 10400, "c": 15600, "a": 23.86, "r": 16.65}, {"n": "Sam Darnold", "p": "QB", "t": "SEA", "s": 9400, "c": 14100, "a": 15.17, "r": 19.03}, {"n": "Javonte Williams", "p": "RB", "t": "DAL", "s": 9000, "c": 13500, "a": 19.48, "r": 14.26}, {"n": "George Pickens", "p": "WR", "t": "DAL", "s": 8800, "c": 13200, "a": 17.48, "r": 13.43}, {"n": "Zach Charbonnet", "p": "RB", "t": "SEA", "s": 7600, "c": 11400, "a": 8.72, "r": 16.34}, {"n": "Jadarian Price", "p": "RB", "t": "SEA", "s": 6600, "c": 9900, "a": 7.04, "r": 0.0}, {"n": "Drew Lock", "p": "QB", "t": "SEA", "s": 6000, "c": 9000, "a": 16.1, "r": 0.0}, {"n": "Sam Howell", "p": "QB", "t": "DAL", "s": 6000, "c": 9000, "a": 0.0, "r": 0.0}, {"n": "Jalen Milroe", "p": "QB", "t": "SEA", "s": 6000, "c": 9000, "a": 0.0, "r": 0.0}, {"n": "Kyle Trask", "p": "QB", "t": "DAL", "s": 6000, "c": 9000, "a": 0.0, "r": null}, {"n": "Nick Mullens", "p": "QB", "t": "SEA", "s": 6000, "c": 9000, "a": -0.3, "r": 0.0}, {"n": "Jason Myers", "p": "K", "t": "SEA", "s": 5400, "c": 8100, "a": 7.82, "r": 8.42}, {"n": "Cooper Kupp", "p": "WR", "t": "SEA", "s": 5200, "c": 7800, "a": 7.46, "r": 8.03}, {"n": "Brandon Aubrey", "p": "K", "t": "DAL", "s": 5000, "c": 7500, "a": 9.67, "r": 8.38}, {"n": "Ryan Flournoy", "p": "WR", "t": "DAL", "s": 4800, "c": 7200, "a": 8.75, "r": 8.25}, {"n": "AJ Barner", "p": "TE", "t": "SEA", "s": 4400, "c": 6600, "a": 6.66, "r": 8.16}, {"n": "Rashid Shaheed", "p": "WR", "t": "SEA", "s": 4200, "c": 6300, "a": 5.0, "r": 6.94}, {"n": "Seahawks", "p": "DST", "t": "SEA", "s": 4000, "c": 6000, "a": 7.54, "r": 5.95}, {"n": "Cowboys", "p": "DST", "t": "DAL", "s": 3600, "c": 5400, "a": 3.33, "r": 3.59}, {"n": "Jake Ferguson", "p": "TE", "t": "DAL", "s": 3400, "c": 5100, "a": 6.18, "r": 0.0}, {"n": "Brevyn Spann-Ford", "p": "TE", "t": "DAL", "s": 3000, "c": 4500, "a": 3.55, "r": 4.54}, {"n": "Emanuel Wilson", "p": "RB", "t": "SEA", "s": 2800, "c": 4200, "a": 9.85, "r": 5.78}, {"n": "Jashaun Corbin", "p": "RB", "t": "DAL", "s": 2400, "c": 3600, "a": 3.4, "r": null}, {"n": "KaVontae Turpin", "p": "WR", "t": "DAL", "s": 2200, "c": 3300, "a": 4.22, "r": 0.0}, {"n": "Tory Horton", "p": "WR", "t": "SEA", "s": 2000, "c": 3000, "a": 2.95, "r": 2.81}, {"n": "Eric Saubert", "p": "TE", "t": "SEA", "s": 1600, "c": 2400, "a": 1.0, "r": 1.66}, {"n": "Kendre Miller", "p": "RB", "t": "DAL", "s": 1400, "c": 2100, "a": 6.6, "r": 2.11}, {"n": "James Mitchell", "p": "TE", "t": "DAL", "s": 1200, "c": 1800, "a": 2.4, "r": 1.08}, {"n": "Hunter Luepke", "p": "RB", "t": "DAL", "s": 1000, "c": 1500, "a": 0.88, "r": 0.8}, {"n": "Jonathan Mingo", "p": "WR", "t": "DAL", "s": 800, "c": 1200, "a": 1.03, "r": 0.0}, {"n": "Luke Schoonmaker", "p": "TE", "t": "DAL", "s": 600, "c": 900, "a": 0.98, "r": 3.77}, {"n": "Brady Russell", "p": "RB", "t": "SEA", "s": 400, "c": 600, "a": 0.64, "r": 0.16}, {"n": "George Holani", "p": "RB", "t": "SEA", "s": 200, "c": 300, "a": 3.75, "r": 0.0}, {"n": "Tyler Goodson", "p": "RB", "t": "DAL", "s": 200, "c": 300, "a": 3.23, "r": 0.0}, {"n": "Malik Davis", "p": "RB", "t": "DAL", "s": 200, "c": 300, "a": 0.0, "r": 0.0}, {"n": "Robbie Ouzts", "p": "RB", "t": "SEA", "s": 200, "c": 300, "a": 0.0, "r": 0.0}, {"n": "Velus Jones Jr.", "p": "RB", "t": "SEA", "s": 200, "c": 300, "a": 0.53, "r": 2.14}, {"n": "Israel Abanikanda", "p": "RB", "t": "DAL", "s": 200, "c": 300, "a": 2.0, "r": null}, {"n": "Marquez Valdes-Scantling", "p": "WR", "t": "DAL", "s": 200, "c": 300, "a": 1.4, "r": 0.76}, {"n": "Irvin Charles", "p": "WR", "t": "SEA", "s": 200, "c": 300, "a": 0.0, "r": 0.11}, {"n": "Ricky White III", "p": "WR", "t": "SEA", "s": 200, "c": 300, "a": 0.0, "r": null}, {"n": "Jordan Hudson", "p": "WR", "t": "DAL", "s": 200, "c": 300, "a": 0.0, "r": null}, {"n": "Anthony Smith", "p": "WR", "t": "DAL", "s": 200, "c": 300, "a": 0.0, "r": null}, {"n": "Jake Bobo", "p": "WR", "t": "SEA", "s": 200, "c": 300, "a": 0.0, "r": 0.0}, {"n": "Camden Brown", "p": "WR", "t": "DAL", "s": 200, "c": 300, "a": 0.48, "r": 0.2}, {"n": "Montorie Foster Jr.", "p": "WR", "t": "SEA", "s": 200, "c": 300, "a": 0.0, "r": null}, {"n": "Jacob De Jesus", "p": "WR", "t": "SEA", "s": 200, "c": 300, "a": 0.0, "r": null}, {"n": "Emmanuel Henderson Jr.", "p": "WR", "t": "SEA", "s": 200, "c": 300, "a": 0.0, "r": null}, {"n": "Elijah Arroyo", "p": "TE", "t": "SEA", "s": 200, "c": 300, "a": 0.45, "r": 0.0}, {"n": "Nick Kallerup", "p": "TE", "t": "SEA", "s": 200, "c": 300, "a": 0.0, "r": 0.28}, {"n": "Princeton Fant", "p": "TE", "t": "DAL", "s": 200, "c": 300, "a": 0.0, "r": 0.0}, {"n": "Ben Sims", "p": "TE", "t": "SEA", "s": 200, "c": 300, "a": 0.0, "r": null}, {"n": "Michael Trigg", "p": "TE", "t": "DAL", "s": 200, "c": 300, "a": 0.0, "r": null}];
+const NAMES={"SEA": "Seattle Seahawks", "DAL": "Dallas Cowboys"};
+const COL={"SEA": "#69BE28", "DAL": "#5B9BFF"};
+const TEAMS=["SEA", "DAL"],POS=['QB','RB','WR','TE','K','DST'],ROLES=[['BOTH','Both'],['CPT','CPT'],['FLEX','FLEX']];
+const S={teams:new Set(TEAMS),pos:new Set(POS),role:'CPT',min:0,hz:true,q:'',key:'pts',dir:-1};
+const $=id=>document.getElementById(id),f1=x=>x.toFixed(1),f2=x=>x.toFixed(2),$k=x=>'$'+x.toLocaleString();
+function chips(el,items,set,single){el.innerHTML='';items.forEach(it=>{const [v,l]=Array.isArray(it)?it:[it,it];const b=document.createElement('span');b.className='chip';b.textContent=l;
+ if(COL[v])b.style.setProperty('--c',COL[v]);b.onclick=()=>{if(single){S.role=v}else{set.has(v)?set.delete(v):set.add(v)}draw()};b.dataset.v=v;el.appendChild(b)})}
+function sync(){document.querySelectorAll('#fTeam .chip').forEach(b=>b.classList.toggle('on',S.teams.has(b.dataset.v)));
+ document.querySelectorAll('#fPos .chip').forEach(b=>b.classList.toggle('on',S.pos.has(b.dataset.v)));
+ document.querySelectorAll('#fRole .chip').forEach(b=>b.classList.toggle('on',S.role===b.dataset.v))}
+function rows(){const out=[];DATA.forEach(p=>{if(!S.teams.has(p.t)||!S.pos.has(p.p)||(S.hz&&p.a<=0)||(S.q&&!p.n.toLowerCase().includes(S.q)))return;
+ ['CPT','FLEX'].forEach(r=>{if(S.role!=='BOTH'&&S.role!==r)return;const sal=r==='CPT'?p.c:p.s,pts=r==='CPT'?p.a*1.5:p.a;if(sal<S.min)return;
+ out.push({n:p.n,p:p.p,t:p.t,role:r,sal,pts,val:pts/(sal/1000),cap:sal/500})})});return out}
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+function leaderboard(el,R,key,fmt){const top=[...R].sort((a,b)=>b[key]-a[key]).slice(0,12),mx=Math.max(...top.map(r=>r[key]),.01),m=avg(R.map(r=>r[key]));
+ el.innerHTML=top.map(r=>`<div class="row"><div class="nm">${r.n}<i>${r.p}${S.role==='BOTH'?' · '+r.role:''}</i></div><div class="track"><div class="bar" style="width:${r[key]/mx*100}%;background:${COL[r.t]}"></div><div class="avg" style="left:${Math.min(m/mx,1)*100}%"></div></div><div class="val">${fmt(r[key])}</div></div>`).join('')||'<div class="legend">No players match.</div>'}
+let chart;
+function scatter(R){const m=avg(R.map(r=>r.val)),mxS=Math.max(...R.map(r=>r.sal),1000)*1.05;
+ const ds=TEAMS.map(t=>{const d=R.filter(r=>r.t===t);return{label:t,data:d.map(r=>({x:r.sal,y:r.pts,r})),backgroundColor:COL[t]+'cc',borderColor:COL[t],pointStyle:d.map(r=>r.role==='CPT'?'triangle':'circle'),pointRadius:d.map(r=>r.role==='CPT'?8:6),pointHoverRadius:10}});
+ const plug={id:'ln',afterDatasetsDraw(c){const {ctx,scales:{x,y}}=c;ctx.save();ctx.strokeStyle='#F5C542';ctx.setLineDash([6,5]);ctx.lineWidth=1.5;ctx.beginPath();
+  const xe=Math.min(x.max,y.max/(m/1000));ctx.moveTo(x.getPixelForValue(0),y.getPixelForValue(0));ctx.lineTo(x.getPixelForValue(xe),y.getPixelForValue(xe*m/1000));ctx.stroke();
+  const am=avg(R.map(r=>r.pts));ctx.strokeStyle='#8A9AB5';ctx.beginPath();ctx.moveTo(x.left,y.getPixelForValue(am));ctx.lineTo(x.right,y.getPixelForValue(am));ctx.stroke();
+  ctx.setLineDash([]);ctx.font='600 11px Barlow';ctx.fillStyle='#F5C542';ctx.fillText('avg '+f2(m)+' pts/$1K',x.left+8,y.top+14);ctx.fillStyle='#8A9AB5';ctx.fillText('avg '+f1(am)+' pts',x.right-84,y.getPixelForValue(am)-6);
+  ctx.fillStyle='#E8EEF8';ctx.font='600 11px Barlow';[...R].sort((a,b)=>b.pts-a.pts).slice(0,10).forEach(r=>ctx.fillText(r.n.split(' ').slice(-1)[0],x.getPixelForValue(r.sal)+10,y.getPixelForValue(r.pts)+4));ctx.restore()}};
+ if(chart)chart.destroy();
+ chart=new Chart($('sc'),{type:'scatter',data:{datasets:ds},plugins:[plug],options:{maintainAspectRatio:false,animation:false,layout:{padding:{right:50}},
+  scales:{x:{min:0,max:mxS,title:{display:true,text:'Salary',color:'#8A9AB5'},ticks:{color:'#8A9AB5',callback:v=>'$'+v/1000+'K'},grid:{color:'#223049'}},y:{min:0,title:{display:true,text:'Avg fantasy pts (in slot)',color:'#8A9AB5'},ticks:{color:'#8A9AB5'},grid:{color:'#223049'}}},
+  plugins:{legend:{labels:{color:'#E8EEF8',usePointStyle:true}},tooltip:{callbacks:{label:c=>{const r=c.raw.r;return `${r.n} (${r.role}) ${$k(r.sal)} · ${f1(r.pts)} pts · ${f2(r.val)}/$1K`}}}}}})}
+function teamCards(R){$('teams').innerHTML=TEAMS.filter(t=>S.teams.has(t)).map(t=>{const d=R.filter(r=>r.t===t).sort((a,b)=>b.pts-a.pts),top=d.slice(0,5),bv=[...d].sort((a,b)=>b.val-a.val)[0];
+ return `<div class="card tc" style="--c:${COL[t]}"><h2>${NAMES[t]}</h2><div class="ts"><div><div class="l">Top 5 pts</div><div class="v num">${f1(top.reduce((s,r)=>s+r.pts,0))}</div></div><div><div class="l">Best value</div><div class="v num">${bv?f2(bv.val):'–'}</div></div><div><div class="l">Avg value</div><div class="v num">${f2(avg(d.map(r=>r.val)))}</div></div></div>
+ ${top.map((r,i)=>`<div class="row" style="grid-template-columns:150px 1fr 120px;margin-bottom:5px"><div class="nm">${i+1}. ${r.n}<i>${r.p}${S.role==='BOTH'?' · '+r.role:''}</i></div><div class="track"><div class="bar" style="width:${r.pts/top[0].pts*100}%;background:${COL[t]}"></div></div><div class="val">${f1(r.pts)} · ${f2(r.val)}/$K</div></div>`).join('')||'<div class="legend">No players match.</div>'}</div>`}).join('')}
+function kpis(R){const bp=[...R].sort((a,b)=>b.pts-a.pts)[0],bv=[...R].filter(r=>r.sal>=1000).sort((a,b)=>b.val-a.val)[0];
+ const k=[['Players shown',R.length,S.role==='BOTH'?'CPT + FLEX rows':S.role+' slot'],['Avg points',f1(avg(R.map(r=>r.pts))),'across shown'],['Avg pts / $1K',f2(avg(R.map(r=>r.val))),'slate benchmark'],['Top scorer',bp?bp.n.split(' ').slice(-1)[0]:'–',bp?f1(bp.pts)+' pts · '+bp.t:''],['Best value ($1K+)',bv?bv.n.split(' ').slice(-1)[0]:'–',bv?f2(bv.val)+' pts/$1K · '+bv.t:'']];
+ $('kpis').innerHTML=k.map(x=>`<div class="card kpi"><div class="l">${x[0]}</div><div class="v num">${x[1]}</div><div class="d">${x[2]}</div></div>`).join('')}
+const COLS=[['n','Player'],['t','Team'],['p','Pos'],['role','Slot'],['sal','Salary',1],['cap','Cap %',1],['pts','Avg pts',1],['val','Pts / $1K',1]];
+function table(R){$('thead').innerHTML=COLS.map(([k,l,r])=>`<th class="${r?'r ':''}${S.key===k?'act':''}" data-k="${k}">${l}${S.key===k?(S.dir>0?' ▲':' ▼'):''}</th>`).join('');
+ document.querySelectorAll('th').forEach(h=>h.onclick=()=>{const k=h.dataset.k;if(S.key===k)S.dir*=-1;else{S.key=k;S.dir=['n','t','p','role'].includes(k)?1:-1}draw()});
+ const s=[...R].sort((a,b)=>(a[S.key]>b[S.key]?1:a[S.key]<b[S.key]?-1:0)*S.dir),mp=Math.max(...R.map(r=>r.pts),1),mv=Math.max(...R.map(r=>r.val),1);
+ $('cnt').textContent=R.length+' rows';
+ $('tb').innerHTML=s.map(r=>`<tr><td>${r.n}</td><td><span class="tag" style="background:${COL[r.t]}">${r.t}</span></td><td>${r.p}</td><td><span class="role ${r.role==='FLEX'?'f':''}">${r.role}</span></td><td class="r">${$k(r.sal)}</td><td class="r">${r.cap.toFixed(1)}%</td>
+ <td class="r"><div class="cell"><div class="mini"><i style="width:${r.pts/mp*100}%;background:${COL[r.t]}"></i></div>${f1(r.pts)}</div></td><td class="r"><div class="cell"><div class="mini"><i style="width:${r.val/mv*100}%;background:#F5C542"></i></div>${f2(r.val)}</div></td></tr>`).join('')}
+function draw(){sync();const R=rows();kpis(R);teamCards(R);leaderboard($('lbPts'),R,'pts',f1);leaderboard($('lbVal'),R.filter(r=>r.sal>=1000),'val',f2);scatter(R);table(R)}
+chips($('fTeam'),TEAMS,S.teams);chips($('fPos'),POS,S.pos);chips($('fRole'),ROLES,null,true);
+$('ms').oninput=e=>{S.min=+e.target.value;$('msv').textContent=$k(S.min);draw()};$('q').oninput=e=>{S.q=e.target.value.toLowerCase();draw()};$('hz').onchange=e=>{S.hz=e.target.checked;draw()};
+draw();
+
+const O={cap:50000,maxT:5,n:20,lock:new Set(),ex:new Set(),caps:new Set(),q:'',key:'pts',dir:-1,res:[]};
+const POOL=DATA.filter(p=>p.r!=null).sort((a,b)=>b.r-a.r);
+function oSolve(){const K=50,pool=POOL.filter(p=>!O.ex.has(p.n)),all=[];if(pool.length<6)return [];const minF=Math.min(...pool.map(p=>p.s));
+ pool.forEach(c=>{const others=pool.filter(p=>p!==c),forced=others.filter(p=>O.lock.has(p.n)),rest=others.filter(p=>!O.lock.has(p.n)),need=5-forced.length;if(need<0)return;
+  const sal0=c.c+forced.reduce((s,p)=>s+p.s,0);if(sal0>O.cap)return;
+  const pts0=c.r*1.5+forced.reduce((s,p)=>s+p.r,0),sea0=(c.t===TEAMS[0]?1:0)+forced.filter(p=>p.t===TEAMS[0]).length,n=rest.length,P=[0];rest.forEach(p=>P.push(P[P.length-1]+p.r));
+  const heap=[],thr=()=>heap.length>=K?heap[heap.length-1].pts:-1e9,pick=[];
+  (function dfs(i,k,sal,pts,sea){
+   if(k===0){const dal=6-sea;if(sea<1||dal<1||sea>O.maxT||dal>O.maxT)return;const L={c,f:[...forced,...pick.map(j=>rest[j])].sort((a,b)=>b.r-a.r),pts,sal,sea};
+    let a=heap.length;while(a>0&&heap[a-1].pts<pts)a--;heap.splice(a,0,L);if(heap.length>K)heap.pop();return}
+   for(let j=i;j<=n-k;j++){if(pts+P[j+k]-P[j]<=thr())break;const s=sal+rest[j].s;if(s+minF*(k-1)>O.cap)continue;
+    pick.push(j);dfs(j+1,k-1,s,pts+rest[j].r,sea+(rest[j].t===TEAMS[0]?1:0));pick.pop()}
+  })(0,need,sal0,pts0,sea0);all.push(...heap)});
+ return all.sort((a,b)=>b.pts-a.pts)}
+function oRun(){O.res=oSolve();O.res.forEach((l,i)=>l.rank=i+1);oDraw()}
+function oExp(el,items,total){el.innerHTML=items.map(([n,t,c])=>`<div class="row" style="grid-template-columns:150px 1fr 52px"><div class="nm">${n}<i>${t}</i></div><div class="track"><div class="bar" style="width:${c/total*100}%;background:${COL[t]}"></div></div><div class="val">${Math.round(c/total*100)}%</div></div>`).join('')||'<div class="legend">No lineups.</div>'}
+function oDraw(){
+ const caps=[],seen=new Set();O.res.forEach(l=>{if(!seen.has(l.c.n)){seen.add(l.c.n);caps.push(l.c)}});
+ $('oCaps').innerHTML=`<span class="chip ${O.caps.size?'':'on'}" data-all="1">All captains</span>`+caps.slice(0,16).map(c=>`<span class="chip ${O.caps.has(c.n)?'on':''}" style="--c:${COL[c.t]}" data-cap="${c.n}">${c.n}</span>`).join('');
+ const base=O.res.filter(l=>!O.caps.size||O.caps.has(l.c.n)).slice(0,O.n);
+ const val=l=>l.pts/(l.sal/1000),left=l=>O.cap-l.sal,get={rank:l=>l.rank,pts:l=>l.pts,sal:l=>l.sal,left,val};
+ const sh=[...base].sort((a,b)=>(get[O.key](a)-get[O.key](b))*O.dir);
+ const H=[['rank','#'],['pts','Proj'],['sal','Salary'],['left','Left'],['val','Pts/$1K'],['','Captain (1.5×)'],['','FLEX'],['',TEAMS.join('/')]];
+ $('oHead').innerHTML=H.map(([k,l],i)=>`<th data-k="${k}" class="${i>=1&&i<=4?'r ':''}${O.key===k?'act':''}">${l}${O.key===k?(O.dir>0?' ▲':' ▼'):''}</th>`).join('');
+ $('oBody').innerHTML=sh.map(l=>`<tr><td>${l.rank}</td><td class="r"><b>${l.pts.toFixed(2)}</b></td><td class="r">${$k(l.sal)}</td><td class="r">${$k(O.cap-l.sal)}</td><td class="r">${f2(val(l))}</td><td><span class="cp" style="--c:${COL[l.c.t]}">${l.c.n}</span></td><td class="wrapn" style="min-width:420px">${l.f.map(p=>`<span class="pl" style="--c:${COL[p.t]}">${p.n}</span>`).join('')}</td><td>${l.sea}/${6-l.sea}</td></tr>`).join('')||'<tr><td colspan="8" style="padding:18px;color:var(--mu)">No valid lineups. Try a higher cap, fewer locks, or a looser team limit.</td></tr>';
+ $('oCnt').textContent=sh.length+' lineups';
+ const bp=base[0],cnt={},cc={};base.forEach(l=>{cc[l.c.n]=(cc[l.c.n]||[l.c.n,l.c.t,0]);cc[l.c.n][2]++;[l.c,...l.f].forEach(p=>{cnt[p.n]=cnt[p.n]||[p.n,p.t,0];cnt[p.n][2]++})});
+ const k=[['Best projection',bp?bp.pts.toFixed(2):'–','top lineup'],['Avg of shown',base.length?f2(avg(base.map(l=>l.pts))):'–',base.length+' lineups'],['Avg salary left',base.length?$k(Math.round(avg(base.map(l=>O.cap-l.sal)))):'–','unused cap'],['Top captain',bp?bp.c.n.split(' ').slice(-1)[0]:'–',bp?bp.c.t+' · '+$k(bp.c.c):''],['Pool',POOL.length-O.ex.size,O.lock.size+' locked · '+O.ex.size+' excluded']];
+ $('okpis').innerHTML=k.map(x=>`<div class="card kpi"><div class="l">${x[0]}</div><div class="v num">${x[1]}</div><div class="d">${x[2]}</div></div>`).join('');
+ oExp($('oExC'),Object.values(cc).sort((a,b)=>b[2]-a[2]).slice(0,8),base.length||1);
+ oExp($('oExP'),Object.values(cnt).sort((a,b)=>b[2]-a[2]).slice(0,10),base.length||1);
+ const q=O.q;$('oPool').innerHTML=POOL.filter(p=>!q||p.n.toLowerCase().includes(q)).map((p,i)=>`<tr class="${O.ex.has(p.n)?'ex':''}"><td><span class="tag" style="background:${COL[p.t]}">${p.t}</span> ${p.n} <span style="color:var(--mu);font-size:11px">${p.p}</span></td><td class="r">${$k(p.s)}</td><td class="r">${f1(p.r)}</td><td><button class="ib lk ${O.lock.has(p.n)?'on':''}" data-lk="${p.n}">🔒</button></td><td><button class="ib xx ${O.ex.has(p.n)?'on':''}" data-xx="${p.n}">✕</button></td></tr>`).join('')}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));$('tabExp').style.display=b.dataset.t==='Exp'?'':'none';$('tabOpt').style.display=b.dataset.t==='Opt'?'':'none';if(b.dataset.t==='Exp')draw();else oRun()});
+$('oCap').onchange=e=>{O.cap=+e.target.value||50000;oRun()};$('oMaxT').onchange=e=>{O.maxT=+e.target.value;oRun()};$('oN').onchange=e=>{O.n=+e.target.value;oDraw()};
+$('oq').oninput=e=>{O.q=e.target.value.toLowerCase();oDraw()};$('oClear').onclick=()=>{O.lock.clear();O.ex.clear();oRun()};
+$('oCaps').onclick=e=>{const t=e.target.closest('.chip');if(!t)return;if(t.dataset.all)O.caps.clear();else{const n=t.dataset.cap;O.caps.has(n)?O.caps.delete(n):O.caps.add(n)}oDraw()};
+$('oPool').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.lk){const n=b.dataset.lk;O.ex.delete(n);O.lock.has(n)?O.lock.delete(n):O.lock.add(n)}else{const n=b.dataset.xx;O.lock.delete(n);O.ex.has(n)?O.ex.delete(n):O.ex.add(n)}oRun()};
+$('oHead').onclick=e=>{const t=e.target.closest('th');if(!t||!t.dataset.k)return;const k=t.dataset.k;if(O.key===k)O.dir*=-1;else{O.key=k;O.dir=k==='rank'?1:-1}oDraw()};
+</script></body></html>
